@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CodeIcon, ExternalLinkIcon, MixIcon, ResetIcon } from "@radix-ui/react-icons"
+import { ArrowRightIcon, CodeIcon, ExternalLinkIcon, InfoCircledIcon, MixIcon, ResetIcon } from "@radix-ui/react-icons"
 import { Badge, Box, Button, Card, Code, Dialog, Flex, Grid, Heading, IconButton, Link, Table, Tabs, Text, TextField } from "@radix-ui/themes"
 import { useConnection } from "@solana/wallet-adapter-react"
 import { Connection } from "@solana/web3.js"
@@ -15,6 +15,7 @@ import { TokenValue2 } from "@/components/TokenValue2"
 import { useAccount, usePool } from "gamba-react-v2"
 import { useTokenMeta } from "@/hooks"
 import { SYSTEM_PROGRAM } from "@/constants"
+import { ThingCard } from "../Pool/PoolView"
 
 const StyledOutcome = styled.div<{$rank: number, $active: boolean}>`
   --rank-0: #ff293b;
@@ -441,11 +442,53 @@ function TransactionDetails({ parsed }: {parsed: GambaTransaction<"GameSettled">
               <Text weight="bold">
                 Fees
               </Text>
-              <Flex direction="column" gap="2">
+              <Flex align="center" gap="2">
                 <Flex gap="2" align="center">
                   <TokenAvatar size="1" mint={game.tokenMint} />
                   <TokenValue2 amount={game.jackpotFee.toNumber() + game.poolFee.toNumber() + game.creatorFee.toNumber() + game.gambaFee.toNumber()} mint={game.tokenMint} />
                 </Flex>
+                <Dialog.Root>
+                  <Dialog.Trigger>
+                    <IconButton variant="ghost">
+                      <InfoCircledIcon />
+                    </IconButton>
+                  </Dialog.Trigger>
+                  <Dialog.Content style={{ maxWidth: 450 }}>
+                    <Dialog.Title>
+                      Fee distribution
+                    </Dialog.Title>
+                    <Dialog.Description>
+                      <Flex direction="column">
+                        <Text color="gray" size="2">Creator fee</Text>
+                        <Flex gap="2" align="center">
+                          <TokenAvatar size="1" mint={game.tokenMint} />
+                          <TokenValue2 amount={game.creatorFee.toNumber()} mint={game.tokenMint} />
+                        </Flex>
+                      </Flex>
+                      <Flex direction="column">
+                        <Text color="gray" size="2">DAO fee</Text>
+                        <Flex gap="2" align="center">
+                          <TokenAvatar size="1" mint={game.tokenMint} />
+                          <TokenValue2 amount={game.gambaFee.toNumber()} mint={game.tokenMint} />
+                        </Flex>
+                      </Flex>
+                      <Flex direction="column">
+                        <Text color="gray" size="2">Pool fee</Text>
+                        <Flex gap="2" align="center">
+                          <TokenAvatar size="1" mint={game.tokenMint} />
+                          <TokenValue2 amount={game.poolFee.toNumber()} mint={game.tokenMint} />
+                        </Flex>
+                      </Flex>
+                      <Flex direction="column">
+                        <Text color="gray" size="2">Jackpot fee</Text>
+                        <Flex gap="2" align="center">
+                          <TokenAvatar size="1" mint={game.tokenMint} />
+                          <TokenValue2 amount={game.jackpotFee.toNumber()} mint={game.tokenMint} />
+                        </Flex>
+                      </Flex>
+                    </Dialog.Description>
+                  </Dialog.Content>
+                </Dialog.Root>
               </Flex>
             </Grid>
           </Table.Cell>
@@ -481,7 +524,7 @@ async function fetchGambaTransaction(connection: Connection, txId: string) {
   return { transaction, logs, parsed, isV1, notAGame: parsed?.name !== 'GameSettled' }
 }
 
-export default function PlayView() {
+export default function TransactionView() {
   const { connection } = useConnection()
   const params = useParams<{txid: string}>()
   const txId = params.txid!
@@ -554,40 +597,25 @@ export default function PlayView() {
 
         <Tabs.Content value="details">
           <Grid gap="4">
-            <Box>
-              <Flex gap="4">
-                <Card size="2">
-                  <Grid>
-                    <Text color="gray" size="1">
-                    Win Chance
-                    </Text>
-                    <Text size="6" color="green" weight="bold">
-                      {parseFloat((winChange * 100).toFixed(3))}%
-                    </Text>
-                  </Grid>
-                </Card>
-                <Card size="2">
-                  <Grid>
-                    <Text color="gray" size="1">
-                    Max Win
-                    </Text>
-                    <Text size="6" color="green" weight="bold">
-                      {(potentialWin / BPS_PER_WHOLE).toLocaleString(undefined, { maximumFractionDigits: 3 })}x
-                    </Text>
-                  </Grid>
-                </Card>
-                <Card size="2">
-                  <Grid>
-                    <Text color="gray" size="1">
-                    House Edge
-                    </Text>
-                    <Text size="6" color="green" weight="bold">
-                      {parseFloat((100 - oddsScore * 100).toFixed(1))}%
-                    </Text>
-                  </Grid>
-                </Card>
-              </Flex>
-            </Box>
+            <Flex wrap="wrap" gap="2">
+              <ThingCard title="Win change">
+                {(winChange * 100).toLocaleString(undefined, {maximumFractionDigits: 3})}%
+              </ThingCard>
+              <ThingCard title="Max win">
+                <TokenValue2
+                  mint={game.tokenMint}
+                  amount={
+                    game.wager * (potentialWin / BPS_PER_WHOLE)
+                  }
+                />
+              </ThingCard>
+              <ThingCard title="Max multiplier">
+                {(potentialWin / BPS_PER_WHOLE)}x
+              </ThingCard>
+              <ThingCard title="House edge">
+                {parseFloat((100 - oddsScore * 100).toFixed(1))}%
+              </ThingCard>
+            </Flex>
             <TransactionDetails parsed={data.parsed} />
           </Grid>
         </Tabs.Content>
